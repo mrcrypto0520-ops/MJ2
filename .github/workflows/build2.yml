@@ -1,0 +1,29 @@
+name: Build MJ2 APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v5
+        with:
+          gradle-version: '8.7'
+      - run: unzip -o MJ2.zip
+      - name: Download OpenVPN library
+        run: |
+          P=android/localmaven/network/mysterium/openvpn/icsopenvpn/0.7.55-myst
+          D=VpnApp/localmaven/network/mysterium/openvpn/icsopenvpn/0.7.55-myst
+          for e in aar pom; do
+            curl -fL --retry 8 --retry-all-errors --retry-delay 10 --create-dirs -o $D/icsopenvpn-0.7.55-myst.$e https://github.com/mysteriumnetwork/openvpn_dart/raw/0.0.9/$P/icsopenvpn-0.7.55-myst.$e
+          done
+      - run: gradle assembleDebug --stacktrace
+        working-directory: VpnApp
+      - run: cp VpnApp/app/build/outputs/apk/debug/app-debug.apk MJ2.apk
+      - uses: actions/upload-artifact@v6
+        with:
+          name: MJ2-apk
+          path: MJ2.apk
